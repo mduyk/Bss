@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHOP ACC PRO V12</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        body { background: #f4f4f4; margin: 0; font-family: sans-serif; }
+        .header { background: red; color: #fff; padding: 15px; text-align: center; font-weight: bold; }
+        .grid { padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .card { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+        .card img { width: 100%; height: 130px; object-fit: cover; }
+        .card h4 { margin: 8px; font-size: 14px; }
+        .view { display: none; background: #fff; min-height: 100vh; }
+        .view.active { display: block; }
+        .slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #000; }
+        .slider img { flex: 0 0 100%; width: 100%; height: 300px; object-fit: contain; scroll-snap-align: start; }
+        .p-15 { padding: 15px; }
+        .btn-mua { background: red; color: #fff; border: none; width: 100%; padding: 15px; border-radius: 8px; font-weight: bold; font-size: 16px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div id="view-home" class="view active">
+    <div class="header">DANH MỤC GAME</div>
+    <div id="cat-list" class="grid"></div>
+</div>
+
+<div id="view-list" class="view">
+    <div class="header" id="list-header">SẢN PHẨM</div>
+    <button onclick="goHome()" style="margin: 10px;">← QUAY LẠI</button>
+    <div id="prod-list" class="grid"></div>
+</div>
+
+<div id="view-detail" class="view">
+    <div class="header">CHI TIẾT SẢN PHẨM</div>
+    <button onclick="goList()" style="margin: 10px;">← QUAY LẠI</button>
+    <div id="detail-content"></div>
+</div>
+
+<script>
+    const config = { apiKey: "AIzaSyBk6R1TDZeAxh37JQLgL_6Wl0v8m8Sg0", databaseURL: "https://shopctv-61f96-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+    firebase.initializeApp(config); const db = firebase.database();
+    let catMode = "modal", curCatId = "";
+
+    function showV(id) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    // 1. Load Mục
+    db.ref('categories').on('value', s => {
+        const d = document.getElementById('cat-list'); d.innerHTML = "";
+        s.forEach(c => {
+            const v = c.val();
+            d.innerHTML += `<div class="card" onclick="openCat('${c.key}','${v.name}','${v.mode}')"><img src="${v.img}"><h4>${v.name}</h4></div>`;
+        });
+    });
+
+    // 2. Mở danh sách SP
+    function openCat(id, name, mode) {
+        catMode = mode; curCatId = id;
+        showV('view-list');
+        document.getElementById('list-header').innerText = name;
+        db.ref('products/'+id).on('value', s => {
+            const l = document.getElementById('prod-list'); l.innerHTML = "";
+            s.forEach(a => {
+                const v = a.val();
+                l.innerHTML += `<div class="card" onclick="clickSP('${id}','${a.key}')"><img src="${v.thumb}"><h4>Giá: ${Number(v.price).toLocaleString()}đ</h4></div>`;
+            });
+        });
+    }
+
+    // 3. Click SP (Thanh toán luôn hoặc Chuyển trang)
+    function clickSP(cid, aid) {
+        if(catMode === 'modal') {
+            if(confirm("Xác nhận mua tài khoản này?")) alert("Thành công! Zalo: 0328033706");
+        } else {
+            showV('view-detail');
+            db.ref(`products/${cid}/${aid}`).once('value', s => {
+                const v = s.val();
+                let imgs = `<img src="${v.thumb}">`;
+                if(v.imgs) v.imgs.forEach(i => imgs += `<img src="${i}">`);
+                document.getElementById('detail-content').innerHTML = `
+                    <div class="slider">${imgs}</div>
+                    <div class="p-15">
+                        <h2 style="color:red">${Number(v.price).toLocaleString()}đ</h2>
+                        <p style="white-space:pre-wrap; background:#eee; padding:10px; border-radius:5px;">${v.info}</p>
+                        <button class="btn-mua" onclick="alert('Thành công! Zalo: 0328033706')">MUA NGAY</button>
+                    </div>`;
+            });
+        }
+    }
+
+    function goHome() { showV('view-home'); }
+    function goList() { showV('view-list'); }
+</script>
+</body>
+</html>
